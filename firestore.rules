@@ -1,0 +1,95 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   Collection /boards/{boardId} -> fields:
+//     title: string (required, <= 100), description: string (optional, <= 400),
+//     ownerId: string (required, immutable, <= 128), ownerName: string (required, <= 80),
+//     layout: string ('shelf' | 'wall'), theme: string ('arcade' | 'midnight' | 'botanical'),
+//     isPublic: bool (required), isLocked: bool (required), isDemo: bool (optional),
+//     columns: list (required, 1..20 maps), createdAt: number (required, immutable), updatedAt: number (required)
+//   Subcollection /boards/{boardId}/posts/{postId} -> fields:
+//     boardId: string (required, == boardId), columnId: string (required, <= 80),
+//     title: string (<= 120), body: string (<= 2000), authorName: string (required, <= 60),
+//     authorTag: string (<= 40), color: string ('sky'|'mint'|'butter'|'lavender'|'coral'),
+//     sticker: string (<= 32), coverPreset: string (<= 64), imageDataUrl: string (<= 350000),
+//     linkUrl: string (<= 500, http/https), linkLabel: string (<= 80),
+//     isPinned: bool (required), reactions: map (heart/banana/spark/clap numbers >= 0),
+//     commentCount: number (>= 0), createdAt: number (immutable), updatedAt: number
+//   Subcollection /boards/{boardId}/comments/{commentId} -> fields:
+//     boardId: string (required, == boardId), postId: string (required, <= 80),
+//     authorName: string (required, <= 60), body: string (required, <= 600), createdAt: number (immutable)
+//   Collection /postSecrets/{postId} -> server-only hashed student edit tokens (boardId, editTokenHash, createdAt)
+//   Collection /reactionVotes/{voteId} -> server-only per-device reaction deduplication records (boardId, postId, emoji, createdAt)
+//
+// Access Matrix:
+//   - /boards/{boardId}:
+//       get: anyone if board.isPublic == true (QR-code classroom access), or authenticated owner (ownerId == request.auth.uid)
+//       list: authenticated teacher listing only their own boards (ownerId == request.auth.uid); public scraping denied
+//       create/update/delete: server-only via Express API + Firebase Admin SDK (verifyIdToken + ownerId check)
+//   - /boards/{boardId}/posts/{postId}:
+//       get/list: anyone if parent board exists and isPublic == true, or authenticated parent board owner
+//       create/update/delete: server-only via Express API + Firebase Admin SDK (rate-limited, schema-validated,
+//                             teacher ID token or SHA-256 device edit token checked in /postSecrets)
+//   - /boards/{boardId}/comments/{commentId}:
+//       get/list: anyone if parent board exists and isPublic == true, or authenticated parent board owner
+//       create/update/delete: server-only via Express API + Firebase Admin SDK (atomic commentCount update)
+//   - /postSecrets/{postId}:
+//       read/write: denied to all clients (server-only via Firebase Admin SDK)
+//   - /reactionVotes/{voteId}:
+//       read/write: denied to all clients (server-only via Firebase Admin SDK)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isBoardOwner(boardData) {
+      return isAuthenticated() && boardData.ownerId == request.auth.uid;
+    }
+
+    function canReadParentBoard(boardId) {
+      return exists(/databases/$(database)/documents/boards/$(boardId))
+        && (
+          get(/databases/$(database)/documents/boards/$(boardId)).data.isPublic == true
+          || isBoardOwner(get(/databases/$(database)/documents/boards/$(boardId)).data)
+        );
+    }
+
+    match /boards/{boardId} {
+      // Students scan QR code with direct boardId (get); private boards restricted to owner.
+      allow get: if resource.data.isPublic == true || isBoardOwner(resource.data);
+      // Prevent unauthenticated enumeration of all teachers' boards; teachers list only their own.
+      allow list: if isBoardOwner(resource.data);
+      // All mutations go through server.js (Admin SDK with Firebase ID token + owner verification).
+      allow create, update, delete: if false;
+
+      match /posts/{postId} {
+        allow get, list: if canReadParentBoard(boardId);
+        // Server-mediated writes enforce mandatory authorName, lock status, payload bounds, and edit tokens.
+        allow create, update, delete: if false;
+      }
+
+      match /comments/{commentId} {
+        allow get, list: if canReadParentBoard(boardId);
+        // Server-mediated writes maintain atomic commentCount and teacher moderation.
+        allow create, update, delete: if false;
+      }
+    }
+
+    // Server-only student edit token hashes (never exposed to browser clients).
+    match /postSecrets/{postId} {
+      allow read, write: if false;
+    }
+
+    // Server-only reaction deduplication records (never exposed to browser clients).
+    match /reactionVotes/{voteId} {
+      allow read, write: if false;
+    }
+
+    // Explicit default deny for any other collection or path.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

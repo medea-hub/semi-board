@@ -1,0 +1,273 @@
+{
+  "entities": {
+    "Board": {
+      "title": "Board",
+      "description": "A classroom discussion board created by a teacher and shared with students via QR code",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Board display title",
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "description": "Classroom prompt or subtitle",
+          "maxLength": 400
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the teacher who owns the board",
+          "maxLength": 128
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Teacher display name",
+          "maxLength": 80
+        },
+        "layout": {
+          "type": "string",
+          "description": "Board layout mode: shelf or wall",
+          "pattern": "^(shelf|wall)$"
+        },
+        "theme": {
+          "type": "string",
+          "description": "Visual wallpaper theme",
+          "pattern": "^(arcade|midnight|botanical)$"
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether students can access the board via link or QR code without sign-in"
+        },
+        "isLocked": {
+          "type": "boolean",
+          "description": "Whether posting is paused by the teacher"
+        },
+        "isDemo": {
+          "type": "boolean",
+          "description": "Whether this is the seeded public showcase board"
+        },
+        "columns": {
+          "type": "array",
+          "description": "Ordered shelf columns belonging to the board"
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Creation timestamp in milliseconds"
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Last update timestamp in milliseconds"
+        }
+      },
+      "required": [
+        "title",
+        "ownerId",
+        "ownerName",
+        "layout",
+        "theme",
+        "isPublic",
+        "isLocked",
+        "columns",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "A student or teacher discussion card posted to a board",
+      "type": "object",
+      "properties": {
+        "boardId": {
+          "type": "string",
+          "description": "Parent board document ID",
+          "maxLength": 80
+        },
+        "columnId": {
+          "type": "string",
+          "description": "Column ID where the card appears in shelf mode",
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "description": "Card headline",
+          "maxLength": 120
+        },
+        "body": {
+          "type": "string",
+          "description": "Card main text content",
+          "maxLength": 2000
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Mandatory student name or student ID",
+          "maxLength": 60
+        },
+        "authorTag": {
+          "type": "string",
+          "description": "Optional custom label such as group or grade band",
+          "maxLength": 40
+        },
+        "color": {
+          "type": "string",
+          "description": "Pastel card color preset",
+          "pattern": "^(sky|mint|butter|lavender|coral)$"
+        },
+        "sticker": {
+          "type": "string",
+          "description": "Optional Nano Banana sticker badge ID",
+          "maxLength": 32
+        },
+        "coverPreset": {
+          "type": "string",
+          "description": "Optional preset Nano Banana cover image path",
+          "maxLength": 64
+        },
+        "imageDataUrl": {
+          "type": "string",
+          "description": "Optional client-compressed photo data URL",
+          "maxLength": 350000
+        },
+        "linkUrl": {
+          "type": "string",
+          "description": "Optional external http/https link",
+          "maxLength": 500
+        },
+        "linkLabel": {
+          "type": "string",
+          "description": "Optional label for the attached link",
+          "maxLength": 80
+        },
+        "isPinned": {
+          "type": "boolean",
+          "description": "Whether the teacher pinned this card to the top"
+        },
+        "reactions": {
+          "type": "object",
+          "description": "Reaction counter map for heart, banana, spark, clap"
+        },
+        "commentCount": {
+          "type": "number",
+          "description": "Number of replies under this post"
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Creation timestamp in milliseconds"
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Last update timestamp in milliseconds"
+        }
+      },
+      "required": [
+        "boardId",
+        "columnId",
+        "title",
+        "body",
+        "authorName",
+        "color",
+        "isPinned",
+        "reactions",
+        "commentCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "A reply posted under a discussion card",
+      "type": "object",
+      "properties": {
+        "boardId": {
+          "type": "string",
+          "description": "Parent board ID",
+          "maxLength": 80
+        },
+        "postId": {
+          "type": "string",
+          "description": "Parent post ID",
+          "maxLength": 80
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Responder name or student ID",
+          "maxLength": 60
+        },
+        "body": {
+          "type": "string",
+          "description": "Reply text content",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Creation timestamp in milliseconds"
+        }
+      },
+      "required": ["boardId", "postId", "authorName", "body", "createdAt"]
+    },
+    "PostSecret": {
+      "title": "PostSecret",
+      "description": "Server-only hashed device edit token allowing students to edit or delete their own post",
+      "type": "object",
+      "properties": {
+        "boardId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "editTokenHash": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "number"
+        }
+      },
+      "required": ["boardId", "editTokenHash", "createdAt"]
+    },
+    "ReactionVote": {
+      "title": "ReactionVote",
+      "description": "Server-only deduplication record preventing duplicate emoji reactions per device",
+      "type": "object",
+      "properties": {
+        "boardId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "postId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "emoji": {
+          "type": "string",
+          "pattern": "^(heart|banana|spark|clap)$"
+        },
+        "createdAt": {
+          "type": "number"
+        }
+      },
+      "required": ["boardId", "postId", "emoji", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/boards/{boardId}": {
+      "schema": "Board",
+      "description": "Classroom discussion boards"
+    },
+    "/boards/{boardId}/posts/{postId}": {
+      "schema": "Post",
+      "description": "Discussion cards belonging to a board"
+    },
+    "/boards/{boardId}/comments/{commentId}": {
+      "schema": "Comment",
+      "description": "Threaded replies belonging to posts on a board"
+    },
+    "/postSecrets/{postId}": {
+      "schema": "PostSecret",
+      "description": "Server-only student edit token hashes"
+    },
+    "/reactionVotes/{voteId}": {
+      "schema": "ReactionVote",
+      "description": "Server-only per-device reaction vote deduplication"
+    }
+  }
+}

@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    min-height: 100%;
+    background-color: #0c0f1d;
+  }
+}
+
+.board-bg-arcade {
+  background-color: #0e1124;
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.14), transparent 38%),
+    radial-gradient(circle at 82% 88%, rgba(250, 204, 21, 0.12), transparent 40%),
+    linear-gradient(180deg, rgba(12, 15, 29, 0.55) 0%, rgba(12, 15, 29, 0.78) 100%),
+    url('/assets/board-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+.board-bg-midnight {
+  background-color: #0b1020;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(99, 102, 241, 0.18), transparent 42%),
+    radial-gradient(circle at 80% 75%, rgba(16, 185, 129, 0.12), transparent 42%),
+    radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+  background-size: auto, auto, 24px 24px;
+}
+
+.board-bg-botanical {
+  background-color: #091817;
+  background-image:
+    radial-gradient(circle at 15% 15%, rgba(52, 211, 153, 0.16), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(250, 204, 21, 0.12), transparent 45%),
+    radial-gradient(rgba(167, 243, 208, 0.09) 1px, transparent 1px);
+  background-size: auto, auto, 26px 26px;
+}
+
+/* Custom sleek horizontal shelf scrollbar */
+.shelf-scroll::-webkit-scrollbar {
+  height: 10px;
+  width: 8px;
+}
+.shelf-scroll::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.45);
+  border-radius: 999px;
+}
+.shelf-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.32);
+  border-radius: 999px;
+}
+.shelf-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(250, 204, 21, 0.55);
+}
+
+/* Masonry / Wall layout */
+.wall-columns {
+  column-count: 1;
+  column-gap: 1.25rem;
+}
+@media (min-width: 640px) {
+  .wall-columns {
+    column-count: 2;
+  }
+}
+@media (min-width: 1024px) {
+  .wall-columns {
+    column-count: 3;
+  }
+}
+@media (min-width: 1400px) {
+  .wall-columns {
+    column-count: 4;
+  }
+}
+.wall-item {
+  break-inside: avoid;
+  margin-bottom: 1.25rem;
+}
